@@ -51,8 +51,7 @@ pub struct StakeNFT<'info> {
         ],
         bump,
         seeds::program = metadata_program.key(),
-        constraint = metadata.collection.as_ref().unwrap().key.as_ref() == collection_mint.key().as_ref(),
-        constraint = metadata.collection.as_ref().unwrap().verified == true
+        constraint = metadata.collection.as_ref().map_or(false, |c| c.verified && c.key == collection_mint.key()) @ ErrorCode::InvalidCollection,
 
     )]
     pub metadata: Account<'info, MetadataAccount>,
@@ -97,11 +96,19 @@ pub struct StakeNFT<'info> {
 }
 
 impl<'info> StakeNFT<'info> {
-    pub fn stake_nft(&mut self, seed:u64, locked_stakers: bool, lock_period: i64, bumps: &StakeNFTBumps) -> Result<()> {
+    pub fn stake_nft(
+        &mut self,
+        seed: u64,
+        locked_stakers: bool,
+        lock_period: i64,
+        bumps: &StakeNFTBumps,
+    ) -> Result<()> {
+        require!(
+            lock_period >= self.config.min_freeze_period,
+            ErrorCode::TooLessStakePeriod
+        );
 
-        require!(lock_period >= self.config.min_freeze_period, ErrorCode::TooLessStakePeriod);
-
-        let cpi_program = self.token_program.to_account_info();
+        let cpi_program = self.token_program.key();
         let cpi_account = Approve {
             to: self.mint_ata.to_account_info(),
             delegate: self.stake_account.to_account_info(),
@@ -139,7 +146,6 @@ impl<'info> StakeNFT<'info> {
             },
         )
         .invoke_signed(signer_seeds)?;
-        
 
         self.stake_account.set_inner(StakeAccount {
             owner: self.user.key(),
@@ -160,24 +166,25 @@ impl<'info> StakeNFT<'info> {
         self.reward_user(100_000_000u64)?; // one time reward to stake NFT
 
         // self.user_account.points = self.user_account.points.checked_add(100_000_000u64).ok_or(ErrorCode::OverFlow)?;
-        self.user_account.nft_staked_amount = self.user_account.nft_staked_amount.checked_add(1).ok_or(ErrorCode::OverFlow)?;
+        self.user_account.nft_staked_amount = self
+            .user_account
+            .nft_staked_amount
+            .checked_add(1)
+            .ok_or(ErrorCode::OverFlow)?;
 
         Ok(())
     }
 
     pub fn reward_user(&mut self, amount: u64) -> Result<()> {
-        let cpi_program = self.token_program.to_account_info();
+        let cpi_program = self.token_program.key();
 
         let cpi_accounts = MintTo {
             mint: self.reward_mint.to_account_info(),
             to: self.user_reward_ata.to_account_info(),
-            authority: self.config.to_account_info()
+            authority: self.config.to_account_info(),
         };
 
-        let seeds = &[
-            &b"config"[..],
-            &[self.config.bump]
-        ];
+        let seeds = &[&b"config"[..], &[self.config.bump]];
 
         let signer_seeds = &[&seeds[..]];
 
@@ -185,9 +192,12 @@ impl<'info> StakeNFT<'info> {
 
         mint_to(ctx, amount)?;
 
-        self.user_account.points = self.user_account.points.checked_add(amount).ok_or(ErrorCode::OverFlow)?;
+        self.user_account.points = self
+            .user_account
+            .points
+            .checked_add(amount)
+            .ok_or(ErrorCode::OverFlow)?;
 
         Ok(())
     }
-
 }

@@ -28,7 +28,7 @@ impl<'info> InitializeUser<'info> {
             sol_staked_amount: 0,
             bump: bumps.user_account,
         });
-        
+
         Ok(())
     }
 }

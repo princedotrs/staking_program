@@ -1,5 +1,13 @@
 use anchor_lang::prelude::*;
-use anchor_spl::{metadata::{mpl_token_metadata::instructions::{ ThawDelegatedAccountCpi, ThawDelegatedAccountCpiAccounts}, MasterEditionAccount, Metadata, MetadataAccount}, token::{ mint_to, revoke, Mint, MintTo, Revoke, Token, TokenAccount}};
+use anchor_spl::{
+    metadata::{
+        mpl_token_metadata::instructions::{
+            ThawDelegatedAccountCpi, ThawDelegatedAccountCpiAccounts,
+        },
+        MasterEditionAccount, Metadata, MetadataAccount,
+    },
+    token::{mint_to, revoke, Mint, MintTo, Revoke, Token, TokenAccount},
+};
 
 use crate::{error::ErrorCode, StakeAccount, StateConfig, UserAccount};
 
@@ -42,8 +50,7 @@ pub struct UnStakeNFT<'info> {
         ],
         bump,
         seeds::program = metadata_program.key(),
-        constraint = metadata.collection.as_ref().unwrap().key.as_ref() == collection_mint.key().as_ref(),
-        constraint = metadata.collection.as_ref().unwrap().verified == true
+        constraint = metadata.collection.as_ref().map_or(false, |c| c.verified && c.key == collection_mint.key()) @ ErrorCode::InvalidCollection,
 
     )]
     pub metadata: Account<'info, MetadataAccount>,
@@ -64,6 +71,7 @@ pub struct UnStakeNFT<'info> {
         mut,
         close = user,
         has_one = mint,
+        constraint = stake_account.owner == user.key() @ ErrorCode::InvalidOwner,
         seeds = [b"stake", config.key().as_ref(), mint.key().as_ref(), stake_account.seed.to_le_bytes().as_ref()],
         bump = stake_account.bump,
 
@@ -90,13 +98,15 @@ pub struct UnStakeNFT<'info> {
 
 impl<'info> UnStakeNFT<'info> {
     pub fn unstake_nft(&mut self) -> Result<()> {
-
         let staked_at = self.stake_account.staked_at;
         let current = Clock::get()?.unix_timestamp;
 
-        let time_passed = current.checked_sub(staked_at).unwrap();
+        let time_passed = current.checked_sub(staked_at).ok_or(ErrorCode::UnderFlow)?;
 
-        require!( time_passed >= self.stake_account.lock_period, ErrorCode::FreezePeriodeNotPassed);
+        require!(
+            time_passed >= self.stake_account.lock_period,
+            ErrorCode::FreezePeriodeNotPassed
+        );
 
         let seeds = &[
             b"stake",
@@ -127,51 +137,66 @@ impl<'info> UnStakeNFT<'info> {
         )
         .invoke_signed(signer_seeds)?;
 
-       let cpi_program = self.token_program.to_account_info();
+        let cpi_program = self.token_program.key();
 
-        let cpi_accounts = Revoke{
+        let cpi_accounts = Revoke {
             source: self.mint_ata.to_account_info(),
-            authority: self.user.to_account_info()
+            authority: self.user.to_account_info(),
         };
 
         let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
 
         revoke(cpi_ctx)?;
 
-        let points_u64 = u64::try_from(self.config.points_per_nft_stake).or(Err(ErrorCode::OverFlow))?;
+        let points_u64 =
+            u64::try_from(self.config.points_per_nft_stake).or(Err(ErrorCode::OverFlow))?;
         let time_passed_u64 = u64::try_from(time_passed).or(Err(ErrorCode::OverFlow))?;
 
-        let mut reward_amount: u64 = points_u64.checked_mul(time_passed_u64).ok_or(ErrorCode::OverFlow)?;
+        let mut reward_amount: u64 = points_u64
+            .checked_mul(time_passed_u64)
+            .ok_or(ErrorCode::OverFlow)?;
 
         if self.stake_account.locked_stackers {
-            let annual_percentage_rate_u64 = u64::try_from(self.config.annaul_percentage_rate).or(Err(ErrorCode::OverFlow))?;
-            let yield_time_u64 = u64::try_from(self.stake_account.lock_period).or(Err(ErrorCode::OverFlow))?;
-            let yield_reward = yield_time_u64.checked_mul(points_u64).ok_or(ErrorCode::OverFlow)?;
-            let product: u64 = yield_reward.checked_mul(annual_percentage_rate_u64).ok_or(ErrorCode::OverFlow)?;
+            let annual_percentage_rate_u64 =
+                u64::try_from(self.config.annaul_percentage_rate).or(Err(ErrorCode::OverFlow))?;
+            let yield_time_u64 =
+                u64::try_from(self.stake_account.lock_period).or(Err(ErrorCode::OverFlow))?;
+            let yield_reward = yield_time_u64
+                .checked_mul(points_u64)
+                .ok_or(ErrorCode::OverFlow)?;
+            let product: u64 = yield_reward
+                .checked_mul(annual_percentage_rate_u64)
+                .ok_or(ErrorCode::OverFlow)?;
             let yield_amt: u64 = product.checked_div(10_000u64).ok_or(ErrorCode::OverFlow)?;
-            reward_amount = reward_amount.checked_add(yield_amt).ok_or(ErrorCode::OverFlow)?;
+            reward_amount = reward_amount
+                .checked_add(yield_amt)
+                .ok_or(ErrorCode::OverFlow)?;
         }
 
-        self.user_account.nft_staked_amount = self.user_account.nft_staked_amount.checked_sub(1).ok_or(ErrorCode::OverFlow)?;
+        self.user_account.nft_staked_amount = self
+            .user_account
+            .nft_staked_amount
+            .checked_sub(1)
+            .ok_or(ErrorCode::OverFlow)?;
         self.reward_user(reward_amount)?;
-        self.user_account.points = self.user_account.points.checked_add(reward_amount).ok_or(ErrorCode::OverFlow)?;
+        self.user_account.points = self
+            .user_account
+            .points
+            .checked_add(reward_amount)
+            .ok_or(ErrorCode::OverFlow)?;
         Ok(())
-        
     }
 
     pub fn reward_user(&mut self, amount: u64) -> Result<()> {
-        let cpi_program = self.token_program.to_account_info();
+        let cpi_program = self.token_program.key();
 
         let cpi_accounts = MintTo {
             mint: self.reward_mint.to_account_info(),
             to: self.user_reward_ata.to_account_info(),
-            authority: self.config.to_account_info()
+            authority: self.config.to_account_info(),
         };
 
-        let seeds = &[
-            &b"config"[..],
-            &[self.config.bump]
-        ];
+        let seeds = &[&b"config"[..], &[self.config.bump]];
 
         let signer_seeds = &[&seeds[..]];
 
@@ -179,8 +204,6 @@ impl<'info> UnStakeNFT<'info> {
 
         mint_to(ctx, amount)?;
 
-
         Ok(())
     }
-
 }

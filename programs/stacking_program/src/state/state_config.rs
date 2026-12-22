@@ -11,4 +11,3 @@ pub struct StateConfig {
     pub rewards_bump: u8,
     pub bump: u8,
 }
-

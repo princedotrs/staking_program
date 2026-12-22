@@ -4,7 +4,7 @@ pub mod initialize_user;
 pub mod stake_nft;
 pub mod unstake_nft;
 
-pub mod  stake_sol;
+pub mod stake_sol;
 pub mod unstake_sol;
 
 pub mod stake_spl;

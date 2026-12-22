@@ -1,11 +1,13 @@
-use anchor_lang::prelude::*;
-use anchor_spl::{associated_token::AssociatedToken, token::{mint_to, transfer_checked, Mint, MintTo, Token, TokenAccount, TransferChecked}};
 use crate::{error::ErrorCode, StakeAccount, StateConfig, UserAccount};
+use anchor_lang::prelude::*;
+use anchor_spl::{
+    associated_token::AssociatedToken,
+    token::{mint_to, transfer_checked, Mint, MintTo, Token, TokenAccount, TransferChecked},
+};
 
 #[derive(Accounts)]
 #[instruction(seed: u64)]
-pub struct StakeSPL <'info> {
-
+pub struct StakeSPL<'info> {
     #[account(mut)]
     pub user: Signer<'info>,
 
@@ -41,7 +43,7 @@ pub struct StakeSPL <'info> {
         space = 8 + StakeAccount::INIT_SPACE
     )]
     pub stake_account: Account<'info, StakeAccount>,
-    
+
     #[account(
         seeds = [b"config"],
         bump = config.bump,
@@ -56,7 +58,6 @@ pub struct StakeSPL <'info> {
     )]
     pub vault_ata: Account<'info, TokenAccount>,
 
-
     #[account(
         mut,
         seeds = [b"user", user.key().as_ref()],
@@ -67,32 +68,50 @@ pub struct StakeSPL <'info> {
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
-} 
+}
 
-impl <'info> StakeSPL <'info> {
+impl<'info> StakeSPL<'info> {
+    pub fn stake_spl(
+        &mut self,
+        seed: u64,
+        amount: u64,
+        locked_stakers: bool,
+        lock_period: i64,
+        bumps: &StakeSPLBumps,
+    ) -> Result<()> {
+        require!(
+            lock_period >= self.config.min_freeze_period,
+            ErrorCode::TooLessStakePeriod
+        );
 
-    pub fn stake_spl(&mut self, seed:u64, amount: u64, locked_stakers: bool, lock_period: i64, bumps: &StakeSPLBumps) -> Result<()> {
-        require!(lock_period >= self.config.min_freeze_period, ErrorCode::TooLessStakePeriod);
+        let cpi_program = self.token_program.key();
 
-        let cpi_program = self.token_program.to_account_info();
-        
         let cpi_accounts = TransferChecked {
             from: self.mint_ata.to_account_info(),
             mint: self.mint.to_account_info(),
             to: self.vault_ata.to_account_info(),
-            authority: self.user.to_account_info()
+            authority: self.user.to_account_info(),
         };
 
         let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
 
         transfer_checked(cpi_ctx, amount, self.mint.decimals)?;
 
-        let points_u64 = u64::try_from(self.config.points_per_spl_stake).or(Err(ErrorCode::OverFlow))?;
+        let points_u64 =
+            u64::try_from(self.config.points_per_spl_stake).or(Err(ErrorCode::OverFlow))?;
 
-        let reward_amount = points_u64.checked_mul(amount).unwrap(); // amount is already in lamports
+        let reward_amount = points_u64.checked_mul(amount).ok_or(ErrorCode::OverFlow)?; // amount is already in lamports
 
-        self.user_account.points = self.user_account.points.checked_add(reward_amount).ok_or(ErrorCode::OverFlow)?;
-        self.user_account.spl_staked_amount = self.user_account.spl_staked_amount.checked_add(amount).ok_or(ErrorCode::OverFlow)?;
+        self.user_account.points = self
+            .user_account
+            .points
+            .checked_add(reward_amount)
+            .ok_or(ErrorCode::OverFlow)?;
+        self.user_account.spl_staked_amount = self
+            .user_account
+            .spl_staked_amount
+            .checked_add(amount)
+            .ok_or(ErrorCode::OverFlow)?;
 
         self.reward_user(reward_amount)?;
 
@@ -110,19 +129,16 @@ impl <'info> StakeSPL <'info> {
 
         Ok(())
     }
-    pub fn reward_user(&mut self,amount: u64) -> Result<()> {
-        let cpi_program = self.token_program.to_account_info();
+    pub fn reward_user(&mut self, amount: u64) -> Result<()> {
+        let cpi_program = self.token_program.key();
 
         let cpi_accounts = MintTo {
             mint: self.reward_mint.to_account_info(),
             to: self.user_reward_ata.to_account_info(),
-            authority: self.config.to_account_info()
+            authority: self.config.to_account_info(),
         };
 
-        let seeds = &[
-            &b"config"[..],
-            &[self.config.bump]
-        ];
+        let seeds = &[&b"config"[..], &[self.config.bump]];
 
         let signer_seeds = &[&seeds[..]];
 

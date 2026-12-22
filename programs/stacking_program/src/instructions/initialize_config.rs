@@ -4,7 +4,7 @@ use anchor_spl::token::{Mint, Token};
 use crate::{error::ErrorCode, StateConfig, ADMIN};
 
 #[derive(Accounts)]
-pub struct InitializeConfig <'info> {
+pub struct InitializeConfig<'info> {
     #[account(
         mut,
         address = ADMIN @ ErrorCode::InvalidAdmin
@@ -31,10 +31,10 @@ pub struct InitializeConfig <'info> {
     pub reward_mint: Account<'info, Mint>,
 
     pub token_program: Program<'info, Token>,
-    pub system_program: Program<'info, System>
+    pub system_program: Program<'info, System>,
 }
 
-impl <'info> InitializeConfig <'info> {
+impl<'info> InitializeConfig<'info> {
     pub fn initialize_config(
         &mut self,
         points_per_nft_stake: u8,
@@ -50,8 +50,8 @@ impl <'info> InitializeConfig <'info> {
             points_per_spl_stake,
             min_freeze_period,
             annaul_percentage_rate,
-            rewards_bump: bumps.reward_mint, 
-            bump: bumps.config
+            rewards_bump: bumps.reward_mint,
+            bump: bumps.config,
         });
 
         Ok(())
