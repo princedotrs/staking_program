@@ -30,7 +30,7 @@ pub struct StakeSOl<'info> {
     #[account(
         init,
         payer = user,
-        seeds = [b"stake", config.key().as_ref(), user.key().as_ref(), seed.to_le_bytes().as_ref()], // seed so that user can stake multiple ammounts
+        seeds = [b"stake", config.key().as_ref(), user.key().as_ref(), seed.to_le_bytes().as_ref()], // seed so that user can stake multiple acounts
         bump,
         space = 8 + StakeAccount::INIT_SPACE
     )]
@@ -72,6 +72,8 @@ impl<'info> StakeSOl<'info> {
             lock_period >= self.config.min_freeze_period,
             ErrorCode::TooLessStakePeriod
         );
+
+        require!(amount > 0, ErrorCode::InvalidAmount);
 
         let cpi_program = self.system_program.key();
         let cpi_accounts = Transfer {

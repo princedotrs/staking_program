@@ -5,6 +5,9 @@ pub enum ErrorCode {
     #[msg("Freeze Periode Not Passed")]
     FreezePeriodeNotPassed,
 
+    #[msg("Invalid amount")]
+    InvalidAmount,
+
     #[msg("Invalid admin")]
     InvalidAdmin,
 

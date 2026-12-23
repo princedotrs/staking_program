@@ -84,6 +84,8 @@ impl<'info> StakeSPL<'info> {
             ErrorCode::TooLessStakePeriod
         );
 
+        require!(amount > 0, ErrorCode::InvalidAmount);
+
         let cpi_program = self.token_program.key();
 
         let cpi_accounts = TransferChecked {
