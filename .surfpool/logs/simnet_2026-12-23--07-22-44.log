@@ -1,0 +1,22 @@
+[2026-12-23--07-22-44 INFO surfpool::http] Binding studio server to 127.0.0.1:18488
+[2026-12-23--07-22-44 INFO actix_server::builder] starting 5 workers
+[2026-12-23--07-22-44 INFO actix_server::server] Tokio runtime found; starting in existing Tokio runtime
+[2026-12-23--07-22-44 INFO actix_server::server] starting service: "actix-web-service-127.0.0.1:18488", workers: 5, listening on: 127.0.0.1:18488
+[2026-12-23--07-22-45 INFO parity_ws] Listening for new connections on 127.0.0.1:8900.
+[2026-12-23--07-23-00 INFO txtx::svm::deploy_program] [Recovery Instructions] - An ephemeral authority account will be created and funded to write to the buffer account.
+[2026-12-23--07-23-00 INFO txtx::svm::deploy_program] [Recovery Instructions] - Please save the following information in case the deployment fails and the account needs to be recovered:
+[2026-12-23--07-23-00 INFO txtx::svm::deploy_program] [Recovery Instructions] - Ephemeral authority public key: 5fxKzAAnBv7X41VjqBdowPs73zYzAi5RHCFkDmNhZsWR
+[2026-12-23--07-23-00 INFO txtx::svm::deploy_program] [Recovery Instructions] - Ephemeral authority secret key: [143, 178, 241, 171, 142, 0, 77, 29, 125, 101, 20, 36, 162, 49, 229, 211, 111, 64, 140, 176, 148, 110, 26, 224, 175, 93, 116, 133, 90, 129, 103, 73, 69, 105, 96, 148, 170, 34, 63, 227, 72, 15, 153, 243, 18, 227, 100, 69, 89, 131, 220, 69, 66, 106, 109, 50, 22, 173, 1, 159, 27, 170, 225, 82]
+[2026-12-23--07-23-30 ERROR txtx::svm::send_transaction] Failed - Failed to broadcast transaction
+[2026-12-23--07-23-30 ERROR txtx::svm::send_transaction] Failed - error: unable to send and confirm transaction (error sending request for url (http://127.0.0.1:8899/))
+[2026-12-23--07-24-19 INFO parity_ws::io] Accepted a new tcp connection from 127.0.0.1:63670.
+[2026-12-23--07-24-21 ERROR litesvm] Program account C2ZrCYjLZxkQkYks8VdxjrveGyqNxn141wKYK5vjnpUj is not executable.
+[2026-12-23--07-24-21 ERROR litesvm] Program account C2ZrCYjLZxkQkYks8VdxjrveGyqNxn141wKYK5vjnpUj is not executable.
+[2026-12-23--07-24-21 ERROR litesvm] Program account C2ZrCYjLZxkQkYks8VdxjrveGyqNxn141wKYK5vjnpUj is not executable.
+[2026-12-23--07-24-21 ERROR litesvm] Program account C2ZrCYjLZxkQkYks8VdxjrveGyqNxn141wKYK5vjnpUj is not executable.
+[2026-12-23--07-24-50 INFO actix_server::accept] accept thread stopped
+[2026-12-23--07-24-50 INFO actix_server::worker] shutting down idle worker
+[2026-12-23--07-24-50 INFO actix_server::worker] shutting down idle worker
+[2026-12-23--07-24-50 INFO actix_server::worker] shutting down idle worker
+[2026-12-23--07-24-50 INFO actix_server::worker] shutting down idle worker
+[2026-12-23--07-24-50 INFO actix_server::worker] shutting down idle worker

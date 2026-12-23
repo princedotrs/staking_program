@@ -14,14 +14,14 @@ pub struct UnStakeSOl<'info> {
         bump = config.rewards_bump,
         mint::authority = config,
     )]
-    pub reward_mint: Account<'info, Mint>,
+    pub reward_mint: Box<Account<'info, Mint>>,
 
     #[account(
         mut,
         associated_token::mint = reward_mint,
         associated_token::authority = user,
     )]
-    pub user_reward_ata: Account<'info, TokenAccount>,
+    pub user_reward_ata: Box<Account<'info, TokenAccount>>,
 
     #[account(
         mut,
@@ -29,13 +29,13 @@ pub struct UnStakeSOl<'info> {
         seeds = [b"stake", config.key().as_ref(), user.key().as_ref(), stake_account.seed.to_le_bytes().as_ref()], // seed so that user can stake multiple ammounts
         bump = stake_account.bump,
     )]
-    pub stake_account: Account<'info, StakeAccount>,
+    pub stake_account: Box<Account<'info, StakeAccount>>,
 
     #[account(
         seeds = [b"config"],
         bump = config.bump,
     )]
-    pub config: Account<'info, StateConfig>,
+    pub config: Box<Account<'info, StateConfig>>,
 
     // #[account(
     //     mut,
@@ -48,7 +48,7 @@ pub struct UnStakeSOl<'info> {
         seeds = [b"user", user.key().as_ref()],
         bump = user_account.bump
     )]
-    pub user_account: Account<'info, UserAccount>,
+    pub user_account: Box<Account<'info, UserAccount>>,
 
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,

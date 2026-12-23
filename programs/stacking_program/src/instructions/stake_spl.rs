@@ -11,14 +11,14 @@ pub struct StakeSPL<'info> {
     #[account(mut)]
     pub user: Signer<'info>,
 
-    pub mint: Account<'info, Mint>,
+    pub mint: Box<Account<'info, Mint>>,
 
     #[account(
         mut,
         associated_token::mint = mint,
         associated_token::authority = user
     )]
-    pub mint_ata: Account<'info, TokenAccount>,
+    pub mint_ata: Box<Account<'info, TokenAccount>>,
 
     #[account(
         mut,
@@ -26,14 +26,14 @@ pub struct StakeSPL<'info> {
         bump = config.rewards_bump,
         mint::authority = config,
     )]
-    pub reward_mint: Account<'info, Mint>,
+    pub reward_mint: Box<Account<'info, Mint>>,
 
     #[account(
         mut,
         associated_token::mint = reward_mint,
         associated_token::authority = user,
     )]
-    pub user_reward_ata: Account<'info, TokenAccount>,
+    pub user_reward_ata: Box<Account<'info, TokenAccount>>,
 
     #[account(
         init,
@@ -42,13 +42,13 @@ pub struct StakeSPL<'info> {
         bump,
         space = 8 + StakeAccount::INIT_SPACE
     )]
-    pub stake_account: Account<'info, StakeAccount>,
+    pub stake_account: Box<Account<'info, StakeAccount>>,
 
     #[account(
         seeds = [b"config"],
         bump = config.bump,
     )]
-    pub config: Account<'info, StateConfig>,
+    pub config: Box<Account<'info, StateConfig>>,
 
     #[account(
         init,
@@ -56,14 +56,14 @@ pub struct StakeSPL<'info> {
         associated_token::mint = mint,
         associated_token::authority = stake_account,
     )]
-    pub vault_ata: Account<'info, TokenAccount>,
+    pub vault_ata: Box<Account<'info, TokenAccount>>,
 
     #[account(
         mut,
         seeds = [b"user", user.key().as_ref()],
         bump = user_account.bump
     )]
-    pub user_account: Account<'info, UserAccount>,
+    pub user_account: Box<Account<'info, UserAccount>>,
 
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,

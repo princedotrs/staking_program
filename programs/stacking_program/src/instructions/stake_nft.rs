@@ -17,16 +17,16 @@ pub struct StakeNFT<'info> {
     #[account(mut)]
     pub user: Signer<'info>,
 
-    pub mint: Account<'info, Mint>,
+    pub mint: Box<Account<'info, Mint>>,
 
-    pub collection_mint: Account<'info, Mint>,
+    pub collection_mint: Box<Account<'info, Mint>>,
 
     #[account(
         mut,
         associated_token::mint = mint,
         associated_token::authority = user
     )]
-    pub mint_ata: Account<'info, TokenAccount>,
+    pub mint_ata: Box<Account<'info, TokenAccount>>,
 
     #[account(
         mut,
@@ -34,14 +34,14 @@ pub struct StakeNFT<'info> {
         bump = config.rewards_bump,
         mint::authority = config,
     )]
-    pub reward_mint: Account<'info, Mint>,
+    pub reward_mint: Box<Account<'info, Mint>>,
 
     #[account(
         mut,
         associated_token::mint = reward_mint,
         associated_token::authority = user,
     )]
-    pub user_reward_ata: Account<'info, TokenAccount>,
+    pub user_reward_ata: Box<Account<'info, TokenAccount>>,
 
     #[account(
         seeds = [
@@ -54,7 +54,7 @@ pub struct StakeNFT<'info> {
         constraint = metadata.collection.as_ref().map_or(false, |c| c.verified && c.key == collection_mint.key()) @ ErrorCode::InvalidCollection,
 
     )]
-    pub metadata: Account<'info, MetadataAccount>,
+    pub metadata: Box<Account<'info, MetadataAccount>>,
 
     #[account(
         seeds = [
@@ -66,7 +66,7 @@ pub struct StakeNFT<'info> {
         bump,
         seeds::program = metadata_program.key()
     )]
-    pub master_edition: Account<'info, MasterEditionAccount>,
+    pub master_edition: Box<Account<'info, MasterEditionAccount>>,
 
     #[account(
         init, // if we stake -> unstake and then stake again this may fail
@@ -75,20 +75,20 @@ pub struct StakeNFT<'info> {
         bump,
         space = 8 + StakeAccount::INIT_SPACE
     )]
-    pub stake_account: Account<'info, StakeAccount>,
+    pub stake_account: Box<Account<'info, StakeAccount>>,
 
     #[account(
         seeds = [b"config"],
         bump = config.bump,
     )]
-    pub config: Account<'info, StateConfig>,
+    pub config: Box<Account<'info, StateConfig>>,
 
     #[account(
         mut,
         seeds = [b"user", user.key().as_ref()],
         bump = user_account.bump
     )]
-    pub user_account: Account<'info, UserAccount>,
+    pub user_account: Box<Account<'info, UserAccount>>,
 
     pub token_program: Program<'info, Token>,
     pub metadata_program: Program<'info, Metadata>,
